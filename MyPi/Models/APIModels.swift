@@ -240,17 +240,18 @@ enum QueryStatusKind: Equatable {
     case blocked, cached, permitted, other
 
     /// Statuses the MyPi server counts as blocked (`BLOCKED_STATUSES` in the
-    /// server's `app/api/stats.py`), plus the names Pi-hole v6 uses for the
-    /// same outcomes (`DENYLIST*` replaced `BLACKLIST*`; `…_NXRA` /
-    /// `…_EDE15` are the upstream-blocked variants) so a row is never drawn
-    /// as permitted just because the status string was renamed.
+    /// server's `app/api/stats.py`, which since server 2.8.9 is exactly the
+    /// set Pi-hole FTL's own `is_blocked()` uses — `DBBUSY` included), plus
+    /// the Pi-hole v5 spellings (`BLACKLIST*`, `…_NXDOMAIN`). Keeping the
+    /// two in step means a row's icon always agrees with the server's
+    /// Blocked / Permitted filter and totals.
     static let blockedStatuses: Set<String> = [
         "GRAVITY", "REGEX", "BLACKLIST",
         "EXTERNAL_BLOCKED_IP", "EXTERNAL_BLOCKED_NULL", "EXTERNAL_BLOCKED_NXDOMAIN",
         "GRAVITY_CNAME", "REGEX_CNAME", "BLACKLIST_CNAME",
         "DENYLIST", "DENYLIST_CNAME",
         "EXTERNAL_BLOCKED_NXRA", "EXTERNAL_BLOCKED_EDE15",
-        "SPECIAL_DOMAIN",
+        "SPECIAL_DOMAIN", "DBBUSY",
     ]
 
     static let permittedStatuses: Set<String> = [
@@ -312,7 +313,7 @@ enum QueryGlossary {
         case "RETRIED": return "Permitted; the upstream query was retried."
         case "RETRIED_DNSSEC": return "Permitted; retried for DNSSEC validation."
         case "IN_PROGRESS": return "Still waiting for an upstream answer when this was recorded."
-        case "DBBUSY": return "Pi-hole's database was busy, so the query couldn't be evaluated."
+        case "DBBUSY": return "Blocked: Pi-hole's database was busy, so the query was refused rather than evaluated."
         case "UNKNOWN", "": return "Pi-hole didn't report a status for this query."
         default: return nil
         }

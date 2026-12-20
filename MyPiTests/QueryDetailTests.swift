@@ -70,7 +70,7 @@ struct QueryDetailDecodingTests {
 struct QueryStatusKindTests {
     @Test func piholeV6DenyAndUpstreamStatusesAreBlocked() {
         for status in ["DENYLIST", "DENYLIST_CNAME", "EXTERNAL_BLOCKED_NXRA",
-                       "EXTERNAL_BLOCKED_EDE15", "SPECIAL_DOMAIN"] {
+                       "EXTERNAL_BLOCKED_EDE15", "SPECIAL_DOMAIN", "DBBUSY"] {
             #expect(QueryStatusKind(status: status) == .blocked, "expected \(status) blocked")
         }
     }

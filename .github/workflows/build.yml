@@ -9,15 +9,25 @@ on:
     types: [published]
   workflow_dispatch:
 
+# Read-only token: this workflow only checks out and builds.
+permissions:
+  contents: read
+
 jobs:
   build:
-    name: Build for iOS Simulator
-    runs-on: macos-latest
+    # macos-latest carries Xcode 26; the xcode-27 image carries Xcode 27, the
+    # toolchain the App Store archive is built with (see archive.yml).
+    name: Build & test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, xcode-27]
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer

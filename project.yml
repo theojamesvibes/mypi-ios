@@ -3,13 +3,13 @@ options:
   bundleIdPrefix: net.myssdomain
   deploymentTarget:
     iOS: "18.0"
-  xcodeVersion: "16.0"
+  xcodeVersion: "27.3"
   createIntermediateGroups: true
 
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "0.5.0"
+    MARKETING_VERSION: "0.5.1"
     CURRENT_PROJECT_VERSION: "1"
     PRODUCT_BUNDLE_IDENTIFIER: net.myssdomain.mypi
     DEVELOPMENT_TEAM: ""

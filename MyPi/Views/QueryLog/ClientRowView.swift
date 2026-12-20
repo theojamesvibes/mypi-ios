@@ -24,7 +24,7 @@ struct ClientRowView: View {
                     .foregroundStyle(.red)
                 Spacer()
                 if let lastSeen = client.lastSeen {
-                    Text("last seen ") + Text(lastSeen, style: .relative)
+                    Text("last seen \(Text(lastSeen, style: .relative))")
                 }
             }
             .font(.caption2)

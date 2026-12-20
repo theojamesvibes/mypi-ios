@@ -8,6 +8,31 @@ All notable changes to MyPi iOS are documented here.
 
 ---
 
+## [0.5.1] — 2026-12-20
+
+Review of 0.5.0 against Xcode 27.3 / iOS 27.3 and MyPi server 2.8.12, plus a security pass. No new features.
+
+### Security
+
+- **Server responses and the API key no longer reach the system URL cache.** The URL session used the default configuration, under which iOS may store each response in `Library/Caches/<bundle id>/Cache.db` together with the request that fetched it — request headers included, so the `X-API-Key` value — with weaker file protection than the app's own cache. The session is now ephemeral with no URL cache, cookie store or credential store, and anything an earlier version left in the system cache is deleted at launch.
+- **Redirects to another origin are refused.** URLSession copies request headers onto a redirected request, so a redirect to a different host, port or scheme would have carried the API key with it. Only same-origin HTTPS redirects are followed now.
+- **Requests are HTTPS-only in the app itself**, not just by App Transport Security: an `http://` site is refused before a request (and the key) is handed to the loader.
+- **The UserDefaults fallback for secrets is compiled into simulator builds only.** It existed for unsigned simulator runs and was never reached on a signed device build; now the code is not present in a device build at all.
+- CI: GitHub Actions are pinned to commit SHAs, workflows run with a read-only token, and the archive workflow keeps only the debug symbols as an artifact instead of the whole signed archive (artifacts of a public repository can be downloaded by any signed-in GitHub user).
+- Repository: secret scanning with push protection and private vulnerability reporting are switched on; `SECURITY.md` added.
+
+### Changed
+
+- `DBBUSY` queries are drawn as blocked, matching MyPi server 2.8.9+ (whose blocked set is now exactly Pi-hole FTL's own), so a row's icon agrees with the server's Blocked filter and totals.
+- Built and tested with Xcode 27.3 on the iOS 27.3 simulator. Replaced the two `Text + Text` concatenations deprecated since iOS 26 (the "… ago" and "last seen …" labels) with interpolation; the build is warning-free against an iOS 27 deployment target as well as the shipping iOS 18 one.
+- CI builds and tests on both the Xcode 26 and Xcode 27 runner images; the App Store archive is built with the newest released Xcode on the Xcode 27 image.
+
+### Fixed
+
+- README "Current release" still said 0.2.1.
+
+---
+
 ## [0.5.0] — 2026-11-18
 
 ### Added

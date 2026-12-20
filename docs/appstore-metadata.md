@@ -127,7 +127,21 @@ pi-hole,dns,network,monitoring,dashboard,adblock,homelab,selfhosted,privacy,piho
 
 Update per version. Newest at top; paste only the current version's block into the App Store Connect field.
 
-### 0.5.0 (current)
+### 0.5.1 (current)
+
+0.5.0 was never uploaded to App Store Connect, so this block covers 0.5.0 and 0.5.1 together.
+
+```
+• Tap any query in the Query Log to see the full detail: exact time, record type, Pi-hole status, reply type and time, the client's name and IP, and which Pi-hole answered — with plain-English explanations.
+• See whether a domain is on your allow or deny list and, for blocked queries, which adlist blocked it.
+• Drill down from any query to everything for that domain or from that client. Tap a client in Unique Clients to see its queries.
+• The Query Log now shows a result count, record types, and dates for older queries.
+• Reliability: fixed cases where changing filters quickly could show the wrong results, where a failed "load more" skipped queries, and where one incomplete query could empty the list.
+• Security: your API key and server responses are no longer kept in the system network cache, and redirects to other servers are refused.
+• Updated for iOS 27.
+```
+
+### 0.5.0 (GitHub only, not submitted)
 
 ```
 • Tap any query in the Query Log to see the full detail: exact time, record type, Pi-hole status, reply type and time, the client's name and IP, and which Pi-hole answered — with plain-English explanations.

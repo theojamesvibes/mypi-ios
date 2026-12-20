@@ -86,10 +86,7 @@ struct QueryDetailView: View {
             DetailRow(label: "Time") {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(query.date.formatted(date: .abbreviated, time: .standard))
-                    Text(query.date, style: .relative)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    + Text(" ago")
+                    Text("\(Text(query.date, style: .relative)) ago")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

@@ -20,7 +20,7 @@ Native iOS/iPadOS companion app for [MyPi](https://github.com/theojamesvibes/myp
 ## Requirements
 
 - iOS 18+ / iPadOS 18+
-- Xcode 16+
+- Xcode 26 or 27 (CI builds and tests with both; releases are archived with Xcode 27)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
 - A running [MyPi](https://github.com/theojamesvibes/mypi) server (v1.4.6+)
 
@@ -47,7 +47,7 @@ xcodebuild -project MyPi.xcodeproj -scheme MyPi -configuration Debug \
   build
 ```
 
-On real devices a fully signed build (with a proper Apple Developer Team) uses the Keychain natively; the `UserDefaults` fallback in `KeychainStore` only kicks in for unsigned builds and is never touched on a signed install.
+On real devices a fully signed build (with a proper Apple Developer Team) uses the Keychain natively; the `UserDefaults` fallback in `KeychainStore` is compiled into simulator builds only (since 0.5.1) and does not exist in a device build.
 
 ## Configuration
 
@@ -80,10 +80,12 @@ MyPi/
 
 ## Security
 
-- **Secrets in the iOS Keychain only.** Per-site API keys and pinned TLS certificate fingerprints are stored with `kSecAttrAccessibleWhenUnlocked` and scoped to this bundle (no sharing groups). Never written to `sites.json`, never logged. On unsigned simulator builds a UserDefaults fallback is used because the simulator Keychain rejects writes without an entitlement; signed device builds always use the Keychain proper.
+- **Secrets in the iOS Keychain only.** Per-site API keys and pinned TLS certificate fingerprints are stored with `kSecAttrAccessibleWhenUnlocked` and scoped to this bundle (no sharing groups). Never written to `sites.json`, never logged. On unsigned simulator builds a UserDefaults fallback is used because the simulator Keychain rejects writes without an entitlement; that fallback is compiled into simulator builds only, so a device build has no code path that writes a secret anywhere but the Keychain.
 - **TLS defaults to full OS trust.** App Transport Security is strict (`NSAllowsArbitraryLoads = false`). Plain HTTP is rejected by iOS itself, not just by the app.
 - **Self-signed servers are opt-in per site, with TOFU cert pinning.** When "Allow self-signed" is on, the app pins the first leaf certificate it sees (SHA-256 fingerprint stored in Keychain) and rejects every subsequent certificate whose fingerprint doesn't match. There's no UI bypass once a cert is pinned. Legitimate rotation is handled by the **Re-pin Certificate** button in Settings, which reruns the TOFU handshake explicitly. Self-signed mode only persists together with a pinned fingerprint — if the server's certificate actually validates against the OS trust store, the site is saved as a regular fully-validated HTTPS site — and unpinned connections outside the explicit trust prompt fail closed (since 0.3.2).
 - **API key in the `X-API-Key` header only.** No cookies, no bearer tokens, no URL query-string auth.
+- **The key stays with the server you configured.** Requests are HTTPS-only (checked in the app as well as by App Transport Security), and a redirect is followed only when it stays on the same host and port — a redirect to another origin is refused, because the header would travel with it (since 0.5.1).
+- **Nothing is cached by the system networking layer.** The URL session is ephemeral with no URL cache, cookie store or credential store, so responses and request headers are never written to the system's `Cache.db`; the only copy on disk is the app's own cache, under complete file protection (since 0.5.1).
 - **Site deletion is clean.** Removing a site wipes its Keychain entries (API key + pinned fingerprint) and every per-site disk-cache file via prefix match.
 - **No third-party SDKs.** No analytics, no telemetry, no crash reporter, no advertising identifier access.
 
@@ -93,7 +95,7 @@ MyPi/
 
 What MyPi stores on the device:
 
-- **Keychain** (`kSecAttrAccessibleWhenUnlocked`, bundle-scoped, no sharing groups): per-site API keys and pinned TLS certificate fingerprints. On unsigned simulator builds a UserDefaults fallback is used because the simulator Keychain rejects writes without an entitlement; real device installs always use the Keychain proper.
+- **Keychain** (`kSecAttrAccessibleWhenUnlocked`, bundle-scoped, no sharing groups): per-site API keys and pinned TLS certificate fingerprints. A UserDefaults fallback exists in simulator builds only (the simulator Keychain rejects writes without an entitlement); device builds use the Keychain and nothing else.
 - **`~/Library/Caches/net.myssdomain.mypi/`** (complete file protection — encrypted while the device is locked): the most recent Dashboard summary / history / top / sync payload and the first page of Query Log results per site. This includes the client IPs and domain names visible to your Pi-hole server. Cache files are cleared when the site is deleted.
 - **`Documents/sites.json`**: site metadata — display name, base URL, self-signed flag, sort order. API keys are never written here.
 
@@ -101,7 +103,7 @@ What MyPi does **not** do: no analytics, no telemetry, no third-party SDKs, no c
 
 ## Version
 
-Current release: **0.2.1**
+Current release: **0.5.1** — see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Privacy Policy
 

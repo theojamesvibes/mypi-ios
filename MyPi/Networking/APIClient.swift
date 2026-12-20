@@ -86,7 +86,18 @@ final class APIClient: @unchecked Sendable {
             allowSelfSigned: site.allowSelfSigned,
             pinnedFingerprint: site.pinnedCertFingerprint
         )
-        let config = URLSessionConfiguration.default
+        // Ephemeral + no URL cache: nothing the session sends or receives is
+        // written to disk by the system. The default configuration keeps
+        // responses in `Library/Caches/<bundle id>/Cache.db` together with
+        // the request that fetched them — headers included, so the API key —
+        // outside the complete-file-protection `DiskCache` uses. The app has
+        // its own cache and never wants a stale HTTP answer anyway.
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.httpCookieStorage = nil
+        config.httpShouldSetCookies = false
+        config.urlCredentialStorage = nil
         config.timeoutIntervalForRequest = 15
         config.timeoutIntervalForResource = 30
         self.session = URLSession(configuration: config, delegate: tlsDelegate, delegateQueue: nil)
@@ -135,11 +146,7 @@ final class APIClient: @unchecked Sendable {
     /// Verify a candidate API key against an authenticated endpoint without
     /// having to persist it to the Keychain first. Throws `APIError` on 401.
     func verifyAPIKey(_ key: String) async throws {
-        guard let url = URL(string: "/api/stats/summary?hours=1", relativeTo: site.baseURL)?.absoluteURL else {
-            throw URLError(.badURL)
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
+        var request = try makeRequest("/api/stats/summary?hours=1")
         request.setValue(key, forHTTPHeaderField: "X-API-Key")
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
@@ -296,13 +303,31 @@ final class APIClient: @unchecked Sendable {
         return "/api/sites/\(segment)/" + String(path.dropFirst("/api/".count))
     }
 
-    func get<T: Decodable>(_ path: String, authenticated: Bool = true) async throws -> T {
-        let routed = resolvedPath(path)
-        guard let url = URL(string: routed, relativeTo: site.baseURL)?.absoluteURL else {
+    /// Build a GET request for an already-routed path. HTTPS only: App
+    /// Transport Security refuses cleartext as well, but checking here means
+    /// the API key is never even handed to the loader for an `http://` site.
+    func makeRequest(_ routedPath: String) throws -> URLRequest {
+        guard let url = URL(string: routedPath, relativeTo: site.baseURL)?.absoluteURL else {
             throw URLError(.badURL)
+        }
+        guard url.scheme?.lowercased() == "https" else {
+            throw URLError(.appTransportSecurityRequiresSecureConnection)
         }
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
+        return request
+    }
+
+    /// Delete what earlier versions (which used the default session
+    /// configuration) may have left in the system URL cache: API responses
+    /// and the requests that fetched them. Cheap; called once at launch.
+    static func purgeLegacyURLCache() {
+        URLCache.shared.removeAllCachedResponses()
+        URLCache.shared.diskCapacity = 0
+    }
+
+    func get<T: Decodable>(_ path: String, authenticated: Bool = true) async throws -> T {
+        var request = try makeRequest(resolvedPath(path))
         if authenticated {
             if let key = KeychainStore.shared.apiKey(for: site.id) {
                 request.setValue(key, forHTTPHeaderField: "X-API-Key")

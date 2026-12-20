@@ -1,10 +1,9 @@
 import Foundation
 import Security
 
-/// Thrown by `KeychainStore` when a write fails with any status other than
-/// `errSecSuccess` / `errSecMissingEntitlement`. The entitlement case is the
-/// expected simulator path and falls through to the UserDefaults fallback
-/// without throwing; everything else (transient first-unlock failure on a
+/// Thrown by `KeychainStore` when a write fails. In simulator builds
+/// `errSecMissingEntitlement` is the expected path and falls through to the
+/// UserDefaults fallback without throwing; everything else (transient first-unlock failure on a
 /// real device, duplicate-item conflict, etc.) is surfaced so the caller
 /// can retry or tell the user instead of silently losing the secret.
 enum KeychainError: LocalizedError {
@@ -52,13 +51,12 @@ final class KeychainStore: Sendable {
 
     // MARK: - Private helpers
 
-    /// On simulator (or any build without a proper code-signing team), `SecItemAdd`
-    /// fails with errSecMissingEntitlement and we silently lose the value. Fall back
-    /// to UserDefaults **only for that specific status** so the app stays usable
-    /// for local testing; any other Keychain error (e.g. transient
-    /// first-unlock failure on a real device) is surfaced as a failure rather
-    /// than silently downgrading the storage security.
-    /// On real signed builds the Keychain path succeeds and UserDefaults is never touched.
+    /// On an unsigned simulator build `SecItemAdd` fails with
+    /// errSecMissingEntitlement and the value would be lost. Fall back to
+    /// UserDefaults **only for that status and only in simulator builds** so
+    /// the app stays usable for local testing. The fallback is not compiled
+    /// into device builds at all: there every Keychain error is surfaced as a
+    /// failure, and a secret can never end up in a plain preferences file.
     private static let defaultsPrefix = "net.myssdomain.mypi.fallback."
 
     private func save(_ value: String, account: String) throws {
@@ -75,8 +73,10 @@ final class KeychainStore: Sendable {
         switch status {
         case errSecSuccess:
             return
+        #if targetEnvironment(simulator)
         case errSecMissingEntitlement:
             UserDefaults.standard.set(value, forKey: Self.defaultsPrefix + account)
+        #endif
         default:
             throw KeychainError.writeFailed(status)
         }
@@ -97,7 +97,11 @@ final class KeychainStore: Sendable {
            let string = String(data: data, encoding: .utf8) {
             return string
         }
+        #if targetEnvironment(simulator)
         return UserDefaults.standard.string(forKey: Self.defaultsPrefix + account)
+        #else
+        return nil
+        #endif
     }
 
     private func delete(account: String) {

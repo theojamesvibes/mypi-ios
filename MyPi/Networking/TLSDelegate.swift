@@ -84,6 +84,34 @@ final class TLSDelegate: NSObject, URLSessionDelegate, URLSessionTaskDelegate, @
         }
     }
 
+    // MARK: - URLSessionTaskDelegate (redirects)
+
+    /// Follow a redirect only when it stays on the same origin. URLSession
+    /// copies the original request's headers — `X-API-Key` included — onto
+    /// the redirected request, so following a redirect to another host (or
+    /// down to `http`) would hand the key to whoever the redirect names.
+    /// Declining returns the 3xx response itself, which the client reports
+    /// as a bad server response.
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        let allowed = Self.isSameOrigin(task.originalRequest?.url, request.url)
+        completionHandler(allowed ? request : nil)
+    }
+
+    /// True when both URLs are HTTPS with the same host and port.
+    static func isSameOrigin(_ a: URL?, _ b: URL?) -> Bool {
+        guard let a, let b,
+              a.scheme?.lowercased() == "https", b.scheme?.lowercased() == "https",
+              let hostA = a.host?.lowercased(), let hostB = b.host?.lowercased(),
+              hostA == hostB else { return false }
+        return (a.port ?? 443) == (b.port ?? 443)
+    }
+
     // MARK: - URLSessionTaskDelegate (metrics)
 
     func urlSession(
